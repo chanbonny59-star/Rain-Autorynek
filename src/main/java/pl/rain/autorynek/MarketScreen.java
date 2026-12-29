@@ -24,13 +24,15 @@ public final class MarketScreen extends Screen {
         int top = height / 2 - 265;
         int right = left + 315;
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("START"), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal(running ? "URUCHOMIONY" : "START"), b -> {
             running = true;
-            if (client.player != null) client.player.sendMessage(Text.literal("Rain Autorynek: uruchomiony (tryb panelu)"), true);
+            if (client.player != null) client.player.sendMessage(Text.literal("Rain Autorynek: START — handel automatyczny nie jest jeszcze podłączony"), true);
+            init(client, width, height);
         }).dimensions(left + 20, top + 72, 130, 32).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("STOP"), b -> {
             running = false;
             if (client.player != null) client.player.sendMessage(Text.literal("Rain Autorynek: zatrzymany"), true);
+            init(client, width, height);
         }).dimensions(left + 160, top + 72, 130, 32).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Kupuje (" + config.entries.size() + ")"), b -> {
@@ -71,7 +73,7 @@ public final class MarketScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        renderBackground(ctx, mouseX, mouseY, delta);
+        ctx.fill(0, 0, width, height, 0x88000000); // crisp dim overlay; no blur shader
         int left = width / 2 - 435, top = height / 2 - 265, right = left + 315;
         ctx.fill(left, top, left + 850, top + 530, 0xEE101418);
         ctx.fill(left + 314, top, left + 316, top + 530, 0xFF343B40);
