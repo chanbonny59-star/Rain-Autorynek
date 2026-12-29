@@ -73,7 +73,7 @@ public final class MarketBot {
         ScreenHandler handler = client.player.currentScreenHandler;
 
         // Transaction dialog: confirm only the green purchase item identified by its tooltip text.
-        if (pending != null && isTransactionTitle(title)) {
+        if (pending != null) {
             for (Slot slot : handler.slots) {
                 ItemStack stack = slot.getStack();
                 if (stack.isEmpty()) continue;
