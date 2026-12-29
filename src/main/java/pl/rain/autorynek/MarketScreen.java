@@ -8,7 +8,7 @@ import net.minecraft.text.Text;
 
 public final class MarketScreen extends Screen {
     private final MarketConfig config;
-    private boolean running = false;
+
     private boolean sellTab = false;
     private TextFieldWidget budgetField, clickDelayField, scanDelayField, pagesField;
 
@@ -24,14 +24,12 @@ public final class MarketScreen extends Screen {
         int top = height / 2 - 265;
         int right = left + 315;
 
-        addDrawableChild(ButtonWidget.builder(Text.literal(running ? "URUCHOMIONY" : "START"), b -> {
-            running = true;
-            if (client.player != null) client.player.sendMessage(Text.literal("Rain Autorynek: START — handel automatyczny nie jest jeszcze podłączony"), true);
+        addDrawableChild(ButtonWidget.builder(Text.literal(MarketBot.isRunning() ? "URUCHOMIONY" : "START"), b -> {
+            MarketBot.start(client);
             init(client, width, height);
         }).dimensions(left + 20, top + 72, 130, 32).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("STOP"), b -> {
-            running = false;
-            if (client.player != null) client.player.sendMessage(Text.literal("Rain Autorynek: zatrzymany"), true);
+            MarketBot.stop(client);
             init(client, width, height);
         }).dimensions(left + 160, top + 72, 130, 32).build());
 
@@ -43,6 +41,12 @@ public final class MarketScreen extends Screen {
         }).dimensions(right + 188, top + 18, 165, 34).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("+ Itemy"), b -> client.setScreen(new AddItemScreen(this, config)))
             .dimensions(right + 360, top + 18, 145, 34).build());
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("AutoSell: " + (config.autoSellEnabled ? "WŁ." : "WYŁ.")), b -> {
+            config.autoSellEnabled = !config.autoSellEnabled;
+            config.save();
+            init(client, width, height);
+        }).dimensions(left + 20, top + 285, 270, 24).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Zapisz ustawienia"), b -> saveSettings())
             .dimensions(left + 20, top + 505, 270, 20).build());
@@ -78,7 +82,7 @@ public final class MarketScreen extends Screen {
         ctx.fill(left, top, left + 850, top + 530, 0xEE101418);
         ctx.fill(left + 314, top, left + 316, top + 530, 0xFF343B40);
         ctx.drawTextWithShadow(textRenderer, "◈ AutoRynek", left + 24, top + 24, 0xFFFFFF);
-        ctx.drawTextWithShadow(textRenderer, running ? "● Uruchomiony" : "■ Zatrzymany", left + 24, top + 118, running ? 0x55DD88 : 0xFF7777);
+        ctx.drawTextWithShadow(textRenderer, MarketBot.isRunning() ? "● Uruchomiony" : "■ Zatrzymany", left + 24, top + 118, MarketBot.isRunning() ? 0x55DD88 : 0xFF7777);
         ctx.drawTextWithShadow(textRenderer, "Kupiono", left + 24, top + 145, 0xDDDDDD);
         ctx.drawTextWithShadow(textRenderer, "0 szt.", left + 230, top + 145, 0xFFFFFF);
         ctx.drawTextWithShadow(textRenderer, "Wystawiono", left + 24, top + 170, 0xDDDDDD);
