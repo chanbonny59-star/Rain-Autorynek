@@ -16,7 +16,7 @@ public final class RainAutorynekClient implements ClientModInitializer {
     public void onInitializeClient() {
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.rain_autorynek.toggle", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_U,
-            KeyBinding.Category.MISC
+            "category.rain_autorynek.general"
         ));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (toggleKey.wasPressed()) {
