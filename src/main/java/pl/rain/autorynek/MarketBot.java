@@ -19,12 +19,15 @@ import java.util.regex.Pattern;
  * It only clicks stacks whose item id and visible tooltip text match configured data.
  */
 public final class MarketBot {
-    private static final Pattern MONEY = Pattern.compile("(?i)(?:\\$\\s*|(?:cena|price)\\s*:?\\s*)([0-9][0-9.,]*)|([0-9][0-9.,]*)\\s*\\$");
+    private static final Pattern MONEY = Pattern.compile("(?i)(?:\\$\\s*|(?:cena|price)\\s*:?\\s*)([0-9][0-9.,]*[kKmM]?)|([0-9][0-9.,]*)\\s*\\$");
     private static boolean running;
     private static long nextActionAt;
     private static long verifyAt;
     private static MarketConfig.Entry pending;
     private static int inventoryBefore;
+    private static int listingSyncId = -1;
+    private static double pendingPrice;
+    private static double spentThisSession;
     private static boolean waitingForInventory;
 
     private MarketBot() {}
@@ -41,6 +44,7 @@ public final class MarketBot {
         running = false;
         pending = null;
         waitingForInventory = false;
+        spentThisSession = 0;
         if (client.player != null) client.player.sendMessage(Text.literal("Rain Autorynek: STOP"), true);
     }
 
@@ -51,9 +55,10 @@ public final class MarketBot {
 
         if (waitingForInventory) {
             if (now < verifyAt) return;
-            if (pending != null) {
+            if (pending != null && handler.syncId != listingSyncId) {
                 int after = countInventory(client, pending.itemId);
                 int gained = after - inventoryBefore;
+                if (gained > 0) spentThisSession += pendingPrice;
                 if (gained > 0 && config.autoSellEnabled) {
                     int quantity = gained;
                     client.player.networkHandler.sendChatCommand("wystaw " + quantity + " " + formatPrice(pending.sellPrice));
@@ -80,8 +85,9 @@ public final class MarketBot {
                 String text = tooltipText(stack);
                 if (!text.toLowerCase(Locale.ROOT).contains("zakup produkt")) continue;
                 double price = extractPrice(text);
-                if (!Double.isFinite(price) || price > pending.maxBuy || price > config.spendingLimit) continue;
+                if (!Double.isFinite(price) || price > pending.maxBuy || price + spentThisSession > config.spendingLimit) continue;
                 inventoryBefore = countInventory(client, pending.itemId);
+                pendingPrice = price;
                 client.interactionManager.clickSlot(handler.syncId, slot.id, 0, SlotActionType.PICKUP, client.player);
                 waitingForInventory = true;
                 verifyAt = now + 1800;
@@ -103,6 +109,7 @@ public final class MarketBot {
             double price = extractPrice(tooltip);
             if (!Double.isFinite(price) || price <= 0 || price > entry.maxBuy || price > config.spendingLimit) continue;
             pending = entry;
+            listingSyncId = handler.syncId;
             client.interactionManager.clickSlot(handler.syncId, slot.id, 0, SlotActionType.PICKUP, client.player);
             nextActionAt = now + Math.max(500, config.clickDelayMs);
             return;
@@ -131,6 +138,9 @@ public final class MarketBot {
         if (!m.find()) return Double.NaN;
         String raw = m.group(1) != null ? m.group(1) : m.group(2);
         raw = raw.replace(" ", "");
+        double multiplier = 1.0;
+        if (raw.endsWith("k") || raw.endsWith("K")) { multiplier = 1000.0; raw = raw.substring(0, raw.length()-1); }
+        else if (raw.endsWith("m") || raw.endsWith("M")) { multiplier = 1000000.0; raw = raw.substring(0, raw.length()-1); }
         if (raw.contains(",") && raw.contains(".")) {
             if (raw.lastIndexOf(',') > raw.lastIndexOf('.')) raw = raw.replace(".", "").replace(',', '.');
             else raw = raw.replace(",", "");
@@ -138,7 +148,7 @@ public final class MarketBot {
             String[] parts = raw.split(",");
             raw = parts.length == 2 && parts[1].length() <= 2 ? raw.replace(',', '.') : raw.replace(",", "");
         }
-        try { return Double.parseDouble(raw); } catch (NumberFormatException e) { return Double.NaN; }
+        try { return Double.parseDouble(raw) * multiplier; } catch (NumberFormatException e) { return Double.NaN; }
     }
     private static int countInventory(MinecraftClient client, String id) {
         int count = 0;
