@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * It only clicks stacks whose item id and visible tooltip text match configured data.
  */
 public final class MarketBot {
-    private static final Pattern MONEY = Pattern.compile("(?i)(?:\\$\\s*|(?:cena|price)\\s*:?\\s*)([0-9][0-9.,]*[kKmM]?)|([0-9][0-9.,]*)\\s*\\$");
+    private static final Pattern MONEY = Pattern.compile("(?i)(?:\\$\\s*|(?:cena|price)\\s*:?\\s*)([0-9][0-9.,]*[kKmM]?)|([0-9][0-9.,]*[kKmM]?)\\s*\\$");
     private static boolean running;
     private static long nextActionAt;
     private static long verifyAt;
@@ -55,7 +55,7 @@ public final class MarketBot {
 
         if (waitingForInventory) {
             if (now < verifyAt) return;
-            if (pending != null && handler.syncId != listingSyncId) {
+            if (pending != null) {
                 int after = countInventory(client, pending.itemId);
                 int gained = after - inventoryBefore;
                 if (gained > 0) spentThisSession += pendingPrice;
@@ -78,7 +78,7 @@ public final class MarketBot {
         ScreenHandler handler = client.player.currentScreenHandler;
 
         // Transaction dialog: confirm only the green purchase item identified by its tooltip text.
-        if (pending != null) {
+        if (pending != null && handler.syncId != listingSyncId) {
             for (Slot slot : handler.slots) {
                 ItemStack stack = slot.getStack();
                 if (stack.isEmpty()) continue;
