@@ -43,7 +43,7 @@ public final class MarketScreen extends Screen {
             .dimensions(right + 360, top + 18, 145, 34).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Zapisz ustawienia"), b -> saveSettings())
-            .dimensions(left + 20, top + 465, 270, 22).build());
+            .dimensions(left + 20, top + 505, 270, 20).build());
 
         budgetField = new TextFieldWidget(textRenderer, left + 20, top + 375, 270, 22, Text.literal("Limit wydatków"));
         budgetField.setText(Double.toString(config.spendingLimit));
