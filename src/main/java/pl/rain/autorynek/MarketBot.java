@@ -152,7 +152,7 @@ public final class MarketBot {
     }
     private static int countInventory(MinecraftClient client, String id) {
         int count = 0;
-        for (ItemStack stack : client.player.getInventory().getMainStacks()) {
+        for (ItemStack stack : client.player.getInventory().main) {
             if (!stack.isEmpty() && Registries.ITEM.getId(stack.getItem()).toString().equals(id)) count += stack.getCount();
         }
         return count;
